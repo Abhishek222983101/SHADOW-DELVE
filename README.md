@@ -53,7 +53,7 @@ The app is a React (Vite) application utilizing:
 - pnpm or yarn
 - Rust & Cargo
 - Solana CLI
-- Anchor CLI (`0.30.1`)
+- Anchor CLI (`0.32.1`, matching `programs/shadow-delve/Cargo.toml`)
 
 ### 1. Build the Solana Program
 ```bash
@@ -70,6 +70,46 @@ pnpm dev
 Navigate to `http://localhost:3000` to play. 
 
 *Note: To test the PvP features, you will need to open two separate browser windows (or use an incognito window) with two different Solana wallets (e.g., Phantom and Backpack) connected to Devnet.*
+
+## ♻️ Restore Guide & Current Status
+
+_Checked 26 December 2026. This repo is the only full copy of the project._
+
+| Part | Status |
+|---|---|
+| Frontend | Builds. The home page loads with `pnpm dev`. |
+| Live site | Not deployed. |
+| Solana program | On devnet at the Program ID above. |
+| Full two-player match | Not re-tested since May 2026. |
+
+### Get it running again
+```bash
+git clone https://github.com/Abhishek222983101/SHADOW-DELVE.git
+cd SHADOW-DELVE/app
+pnpm install
+pnpm dev
+```
+No `.env` file is needed. All addresses and endpoints are in `app/src/game/constants.ts`.
+
+### Fix this before deploying
+`pnpm build` succeeds, but the built page is blank: `Buffer is not defined`. `main.tsx` sets `window.Buffer` after its imports have already run. To fix it:
+
+1. Create `app/src/polyfills.ts`:
+   ```ts
+   import { Buffer } from 'buffer'
+   ;(globalThis as any).Buffer = Buffer
+   ```
+2. Make `import './polyfills'` the **first line** of `app/src/main.tsx`.
+
+With this change the built home page loads. For Vercel, set the root directory to `app`, the build command to `pnpm build` and the output folder to `dist`.
+
+### Known gaps
+- **Combat randomness is mocked.** `resolveCombat` in `app/src/game/anchor.ts` sends 32 zero bytes instead of a VRF result.
+- **The TEE validator has changed.** `tee.magicblock.app` now reports `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo`, not the address listed above and in `constants.ts`. The client doesn't pass a validator when delegating, so test this first.
+- **There are no real tests.** `tests/shadow-delve.js` is the default template and calls an instruction that doesn't exist.
+
+### Updating the on-chain program
+Upgrades need the authority wallet `HuHZuySqKNeHcBCUajcgBvdYdjWjtubJFA3iJr1j1c3P`. Its key is not in this repo. Without it, deploy under a new program ID and update `declare_id!` in `lib.rs`, `Anchor.toml`, `constants.ts` and the IDL in `app/src/idl/`.
 
 ## 🎮 Gameplay Flow
 
